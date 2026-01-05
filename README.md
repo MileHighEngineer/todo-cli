@@ -99,6 +99,34 @@ Your Tasks:
 ------------------------------------------------------------
 ```
 
+## Development
+
+### Running Tests
+
+Install development dependencies:
+
+```bash
+pip install -e ".[dev]"
+```
+
+Run the test suite:
+
+```bash
+pytest
+```
+
+Run tests with verbose output:
+
+```bash
+pytest -v
+```
+
+Run tests with coverage:
+
+```bash
+pytest --cov=task_manager
+```
+
 ## Data Storage
 
 Tasks are stored in `tasks.json` in the current directory.

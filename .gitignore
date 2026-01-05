@@ -10,3 +10,6 @@ tasks.json
 *.egg-info/
 dist/
 build/
+
+# Testing
+.pytest_cache/

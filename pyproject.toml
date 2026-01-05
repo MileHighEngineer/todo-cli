@@ -11,5 +11,13 @@ authors = [
     {name = "Demo User"}
 ]
 
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0"
+]
+
 [project.scripts]
 tasks = "task_manager:main"
+
+[tool.setuptools]
+py-modules = ["task_manager"]
