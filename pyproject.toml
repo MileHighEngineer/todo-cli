@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=45", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "task-manager-cli"
+version = "0.1.0"
+description = "A simple command-line task manager"
+requires-python = ">=3.6"
+authors = [
+    {name = "Demo User"}
+]
+
+[project.scripts]
+tasks = "task_manager:main"

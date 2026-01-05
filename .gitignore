@@ -1,0 +1,12 @@
+# Virtual Environment
+venv/
+*.pyc
+__pycache__/
+
+# Task data
+tasks.json
+
+# Python packaging
+*.egg-info/
+dist/
+build/
