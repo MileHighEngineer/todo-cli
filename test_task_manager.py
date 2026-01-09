@@ -150,3 +150,157 @@ def test_delete_reindexing(task_manager):
     assert task_manager.tasks[1]["id"] == 2
     assert task_manager.tasks[0]["description"] == "Task 1"
     assert task_manager.tasks[1]["description"] == "Task 3"
+
+
+# Priority Feature Tests
+
+def test_add_task_with_default_priority(task_manager):
+    """Test that new tasks have medium priority by default"""
+    task_manager.add_task("Test task")
+    assert task_manager.tasks[0]["priority"] == "medium"
+
+
+def test_add_task_with_high_priority(task_manager):
+    """Test adding a task with high priority"""
+    task_manager.add_task("Urgent task", priority="high")
+    assert task_manager.tasks[0]["priority"] == "high"
+
+
+def test_add_task_with_low_priority(task_manager):
+    """Test adding a task with low priority"""
+    task_manager.add_task("Low priority task", priority="low")
+    assert task_manager.tasks[0]["priority"] == "low"
+
+
+def test_add_task_with_invalid_priority(task_manager, capsys):
+    """Test adding a task with invalid priority"""
+    task_manager.add_task("Test task", priority="urgent")
+    captured = capsys.readouterr()
+    assert "Invalid priority" in captured.out
+    assert len(task_manager.tasks) == 0  # Task should not be added
+
+
+def test_add_task_priority_case_insensitive(task_manager):
+    """Test that priority is case-insensitive"""
+    task_manager.add_task("Task 1", priority="HIGH")
+    assert task_manager.tasks[0]["priority"] == "high"
+
+
+def test_set_priority(task_manager):
+    """Test updating task priority"""
+    task_manager.add_task("Test task")
+    task_manager.set_priority(1, "high")
+    assert task_manager.tasks[0]["priority"] == "high"
+
+
+def test_set_priority_nonexistent_task(task_manager, capsys):
+    """Test setting priority for non-existent task"""
+    task_manager.set_priority(999, "high")
+    captured = capsys.readouterr()
+    assert "Task 999 not found" in captured.out
+
+
+def test_set_priority_invalid_value(task_manager, capsys):
+    """Test setting invalid priority"""
+    task_manager.add_task("Test task")
+    task_manager.set_priority(1, "urgent")
+    captured = capsys.readouterr()
+    assert "Invalid priority" in captured.out
+    # Task should still have default priority
+    assert task_manager.tasks[0]["priority"] == "medium"
+
+
+def test_list_tasks_sorted_by_priority(task_manager, capsys):
+    """Test that tasks are sorted by priority"""
+    task_manager.add_task("Low task", priority="low")
+    task_manager.add_task("High task", priority="high")
+    task_manager.add_task("Medium task", priority="medium")
+
+    capsys.readouterr()  # Clear previous output
+    task_manager.list_tasks()
+    captured = capsys.readouterr()
+
+    # High priority should appear first
+    high_pos = captured.out.find("High task")
+    medium_pos = captured.out.find("Medium task")
+    low_pos = captured.out.find("Low task")
+
+    assert high_pos < medium_pos < low_pos
+
+
+def test_list_tasks_filter_by_priority(task_manager, capsys):
+    """Test filtering tasks by priority"""
+    task_manager.add_task("High task", priority="high")
+    task_manager.add_task("Low task", priority="low")
+
+    capsys.readouterr()
+    task_manager.list_tasks(priority_filter="high")
+    captured = capsys.readouterr()
+
+    assert "High task" in captured.out
+    assert "Low task" not in captured.out
+
+
+def test_list_tasks_filter_invalid_priority(task_manager, capsys):
+    """Test filtering with invalid priority"""
+    task_manager.add_task("Test task")
+    task_manager.list_tasks(priority_filter="urgent")
+    captured = capsys.readouterr()
+    assert "Invalid priority" in captured.out
+
+
+def test_list_tasks_filter_no_matches(task_manager, capsys):
+    """Test filtering when no tasks match"""
+    task_manager.add_task("Low task", priority="low")
+    task_manager.list_tasks(priority_filter="high")
+    captured = capsys.readouterr()
+    assert "No tasks found with priority" in captured.out
+
+
+def test_load_tasks_without_priority(temp_task_file):
+    """Test loading tasks from old format (without priority field)"""
+    import json
+    # Create old format tasks.json
+    old_tasks = [
+        {
+            "id": 1,
+            "description": "Old task",
+            "completed": False,
+            "created_at": "2026-01-05T12:00:00"
+        }
+    ]
+    with open(temp_task_file, 'w') as f:
+        json.dump(old_tasks, f)
+
+    # Load with TaskManager
+    tm = TaskManager(filename=temp_task_file)
+
+    # Should have default priority
+    assert tm.tasks[0]["priority"] == "medium"
+
+
+def test_persistence_with_priority(temp_task_file):
+    """Test that priority persists across sessions"""
+    tm1 = TaskManager(filename=temp_task_file)
+    tm1.add_task("High priority task", priority="high")
+
+    tm2 = TaskManager(filename=temp_task_file)
+    assert tm2.tasks[0]["priority"] == "high"
+
+
+def test_validate_priority_success(task_manager):
+    """Test priority validation with valid values"""
+    assert task_manager.validate_priority("high") == "high"
+    assert task_manager.validate_priority("HIGH") == "high"
+    assert task_manager.validate_priority("  Medium  ") == "medium"
+
+
+def test_validate_priority_failure(task_manager):
+    """Test priority validation with invalid values"""
+    import pytest
+    with pytest.raises(ValueError):
+        task_manager.validate_priority("urgent")
+    with pytest.raises(ValueError):
+        task_manager.validate_priority(123)
+    with pytest.raises(ValueError):
+        task_manager.validate_priority("")
